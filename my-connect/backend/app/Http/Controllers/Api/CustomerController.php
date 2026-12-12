@@ -57,13 +57,14 @@ class CustomerController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('customer_code', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('alternate_phone', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%");
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(name) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(customer_code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(phone) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(alternate_phone) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(city) LIKE LOWER(?)', [$pattern]);
             });
         }
 

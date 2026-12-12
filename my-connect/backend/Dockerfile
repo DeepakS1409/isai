@@ -3,11 +3,13 @@ FROM php:8.2-apache
 
 RUN apt-get update && apt-get install -y \
     libcurl4-openssl-dev \
+    libpq-dev \
     libzip-dev \
     libonig-dev \
     unzip \
     && docker-php-ext-install \
         pdo_mysql \
+        pdo_pgsql \
         bcmath \
         mbstring \
         curl \

@@ -74,10 +74,11 @@ class TaskController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('task_code', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(title) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(task_code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(description) LIKE LOWER(?)', [$pattern]);
             });
         }
 

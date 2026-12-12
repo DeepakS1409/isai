@@ -86,14 +86,15 @@ class LeadController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('lead_code', 'like', "%{$search}%")
-                    ->orWhere('product_interest', 'like', "%{$search}%")
-                    ->orWhereHas('customer', function ($cq) use ($search) {
-                        $cq->where('name', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(title) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(lead_code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(product_interest) LIKE LOWER(?)', [$pattern])
+                    ->orWhereHas('customer', function ($cq) use ($pattern) {
+                        $cq->whereRaw('LOWER(name) LIKE LOWER(?)', [$pattern])
+                            ->orWhereRaw('LOWER(phone) LIKE LOWER(?)', [$pattern])
+                            ->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$pattern]);
                     });
             });
         }

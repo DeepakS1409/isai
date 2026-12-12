@@ -42,10 +42,11 @@ class BranchController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('code', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%");
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(name) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(city) LIKE LOWER(?)', [$pattern]);
             });
         }
 

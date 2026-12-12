@@ -74,10 +74,11 @@ class CallController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('call_code', 'like', "%{$search}%")
-                    ->orWhere('customer_phone', 'like', "%{$search}%")
-                    ->orWhere('agent_phone', 'like', "%{$search}%");
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(call_code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(customer_phone) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(agent_phone) LIKE LOWER(?)', [$pattern]);
             });
         }
 

@@ -58,11 +58,12 @@ class EmployeeController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('employee_code', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(name) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(employee_code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(phone) LIKE LOWER(?)', [$pattern]);
             });
         }
 

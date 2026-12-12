@@ -127,10 +127,11 @@ class AnalyticsService
             ->with(['organization:id,organization_name,organization_code', 'branch:id,name,code']);
 
         if ($search = trim((string) ($filters['search'] ?? ''))) {
-            $empQuery->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('employee_code', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $pattern = "%{$search}%";
+            $empQuery->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(name) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(employee_code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$pattern]);
             });
         }
 
@@ -515,9 +516,11 @@ class AnalyticsService
             ->values()
             ->all();
 
+        $dateExpr = $this->dateExpression();
+
         $dateTrends = (clone $base)
-            ->selectRaw('DATE(created_at) as date, COUNT(*) as total_leads, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as converted_leads', [LeadStatus::CONVERTED->value])
-            ->groupBy(DB::raw('DATE(created_at)'))
+            ->selectRaw("{$dateExpr} as date, COUNT(*) as total_leads, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as converted_leads", [LeadStatus::CONVERTED->value])
+            ->groupBy(DB::raw($dateExpr))
             ->orderBy('date')
             ->get()
             ->map(fn ($r) => [
@@ -574,14 +577,16 @@ class AnalyticsService
             ', ['outbound', 'inbound', 'completed', 'missed', 'no_answer', 'failed', 'busy', 'completed'])
             ->first();
 
+        $dateExpr = $this->dateExpression();
+
         $dateVolume = (clone $base)
-            ->selectRaw('
-                DATE(created_at) as date,
+            ->selectRaw("
+                {$dateExpr} as date,
                 COUNT(*) as total_calls,
                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as connected_calls,
                 AVG(CASE WHEN status = ? AND duration_seconds > 0 THEN duration_seconds ELSE NULL END) as avg_duration
-            ', ['completed', 'completed'])
-            ->groupBy(DB::raw('DATE(created_at)'))
+            ", ['completed', 'completed'])
+            ->groupBy(DB::raw($dateExpr))
             ->orderBy('date')
             ->get()
             ->map(fn ($r) => [
@@ -794,5 +799,12 @@ class AnalyticsService
         if ($dates['end']) {
             $query->where($column, '<=', $dates['end']);
         }
+    }
+
+    protected function dateExpression(): string
+    {
+        return DB::connection()->getDriverName() === 'pgsql'
+            ? 'CAST(created_at AS DATE)'
+            : 'DATE(created_at)';
     }
 }

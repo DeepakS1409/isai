@@ -70,9 +70,10 @@ class QualityController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('call_code', 'like', "%{$search}%")
-                    ->orWhereHas('employee', fn ($eq) => $eq->where('name', 'like', "%{$search}%")->orWhere('employee_code', 'like', "%{$search}%"));
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(call_code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereHas('employee', fn ($eq) => $eq->whereRaw('LOWER(name) LIKE LOWER(?)', [$pattern])->orWhereRaw('LOWER(employee_code) LIKE LOWER(?)', [$pattern]));
             });
         }
 

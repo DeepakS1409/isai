@@ -25,10 +25,11 @@ class OrganizationController extends BaseApiController
             ->withCount(['branches', 'employees']);
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('organization_name', 'like', "%{$search}%")
-                    ->orWhere('organization_code', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(organization_name) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(organization_code) LIKE LOWER(?)', [$pattern])
+                    ->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$pattern]);
             });
         }
 
